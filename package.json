@@ -1,0 +1,12 @@
+{
+  "name": "baton",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Baton Claude Code plugin. Zero runtime dependencies.",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "sample": "node examples/sample-workspace/setup.mjs"
+  }
+}
