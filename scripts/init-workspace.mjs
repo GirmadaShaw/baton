@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { mergeSettings } from './workspace-settings.mjs';
 
 const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const templates = path.join(pluginRoot, 'templates', 'workspace');
@@ -110,9 +111,20 @@ function main() {
   if (!writeIfAbsent('CLAUDE.md', claudeMd)) note('  → CLAUDE.md exists; compare it with templates/workspace/CLAUDE.md in the plugin');
 
   writeIfAbsent('tickets/.gitkeep', '');
-  // Permission rules back up the hooks: .env reads are denied even if a hook is disabled.
-  if (!writeIfAbsent('.claude/settings.json', fs.readFileSync(path.join(templates, '.claude', 'settings.json'), 'utf8'))) {
-    note('  → add the .env deny rules from templates/workspace/.claude/settings.json to it');
+  // Settings: fewer routine prompts (hooks enforce scope; commits still ask),
+  // bypass mode off, .env reads denied. Merged, so the person's own rules stay.
+  const settingsPath = path.join(ws, '.claude', 'settings.json');
+  const hadSettings = fs.existsSync(settingsPath);
+  const settings = mergeSettings(hadSettings ? JSON.parse(fs.readFileSync(settingsPath, 'utf8')) : {}, cfg);
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2) + '\n');
+  note(`${hadSettings ? 'merged Baton rules into' : 'created'} .claude/settings.json (${settings.permissions.allow.length} allow rules, edits accepted, bypass mode disabled, .env reads denied)`);
+
+  // UI conventions skill for frontend repos (doc 04): a template the team fills in.
+  if (repos.includes('frontend')) {
+    if (writeIfAbsent('.claude/skills/ui-conventions/SKILL.md', fs.readFileSync(path.join(templates, '.claude', 'skills', 'ui-conventions', 'SKILL.md'), 'utf8'))) {
+      note('  → fill in .claude/skills/ui-conventions/SKILL.md (tokens, components, golden examples)');
+    }
   }
 
   console.log(`Baton workspace: ${ws}\n- ${log.join('\n- ')}\n\nNext: review the changes, commit them in the workspace repo, then paste a ticket into tickets/<id>/ticket.md.`);

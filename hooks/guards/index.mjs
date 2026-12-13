@@ -12,8 +12,9 @@ import taskScope from './task-scope.mjs';
 import commitApproval from './commit-approval.mjs';
 import foreground from './foreground.mjs';
 import reviewScope from './review-scope.mjs';
+import bannedPatterns from './banned-patterns.mjs';
 
-export const GUARDS = [destructive, protectedFiles, approvalFields, approvalGate, writeScope, taskScope, commitApproval, foreground, reviewScope];
+export const GUARDS = [destructive, protectedFiles, approvalFields, approvalGate, writeScope, taskScope, commitApproval, foreground, reviewScope, bannedPatterns];
 
 export function evaluate(input, guards = GUARDS) {
   const ctx = workspaceContext(input.cwd || process.cwd());

@@ -2,5 +2,10 @@
   "name": "baton",
   "version": "0.1.0",
   "description": "Paste the ticket. Pass the baton. Sequential Claude Code agents turn a pasted ticket into an approved spec, a plan, one approved commit per task across repos, and a QA report.",
+  "author": {
+    "name": "GirmadaShaw"
+  },
+  "homepage": "https://girmadashaw.github.io/baton/",
+  "repository": "https://github.com/GirmadaShaw/baton",
   "license": "UNLICENSED"
 }

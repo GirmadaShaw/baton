@@ -193,6 +193,22 @@ Reports endpoint is slow on month end, ops asked for 60 seconds instead of 30.
 `,
 };
 
+const UI_SKILL = `---
+name: ui-conventions
+description: How UI is built in the sample frontend — tokens, the Button component, the toolbar pattern. Use before creating or changing frontend code.
+---
+
+# UI conventions (sample frontend)
+
+**Open the neighbouring modules first and reuse what exists.**
+
+- **Tokens:** colours only from \`frontend/src/ui/tokens.mjs\` (\`tokens.primary\`, \`tokens.danger\`, \`tokens.text\`).
+- **Buttons:** always \`Button({ id, label, variant })\` from \`frontend/src/ui/Button.mjs\`; never hand-written \`<button>\`.
+- **Golden example:** \`frontend/src/orders/OrdersToolbar.mjs\` — a component is a function returning an HTML string.
+- **Tests:** \`node:test\` files in \`frontend/test/\`, asserting on the returned HTML.
+- **Evidence:** for UI tasks save the rendered HTML to \`tickets/<id>/evidence/<task>-<what>.html\`.
+`;
+
 function main() {
   if (fs.existsSync(out)) {
     if (!force) throw new Error(`${out} exists. Re-run with --force to rebuild it.`);
@@ -231,6 +247,16 @@ function main() {
   git(project, 'config', 'user.email', 'sample@baton.invalid');
 
   execFileSync(process.execPath, [path.join(pluginRoot, 'scripts', 'init-workspace.mjs'), project, '--project', 'Sample Orders'], { stdio: 'inherit' });
+
+  // Project-specific UI rules, as a team would fill them in after init.
+  const cfgPath = path.join(project, 'baton.config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  cfg.repos.frontend.bannedPatterns = [
+    { pattern: '#[0-9a-fA-F]{3,8}\\b', files: ['src/**'], except: ['src/ui/tokens.mjs'], message: 'use colours from src/ui/tokens.mjs, not raw hex values' },
+    { pattern: '<button', files: ['src/**'], except: ['src/ui/Button.mjs'], flags: 'i', message: 'use Button from src/ui/Button.mjs instead of hand-written <button> markup' },
+  ];
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n');
+  writeTree(project, { '.claude/skills/ui-conventions/SKILL.md': UI_SKILL });
 
   for (const [id, text] of Object.entries(TICKETS)) writeTree(path.join(project, 'tickets', id), { 'ticket.md': text });
   git(project, 'add', '-A');
