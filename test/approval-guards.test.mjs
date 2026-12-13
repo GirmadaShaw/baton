@@ -12,6 +12,7 @@ const edit = (root, file, old_string, new_string, agent_type) => ({ tool_name: '
 
 test('agents may write spec.md but cannot approve it', () => {
   const root = workspace();
+  handlePrompt({ prompt: '/baton t1', cwd: root }); // intake writes only the active ticket's spec
   const p = path.join(root, 'tickets', 't1', 'spec.md');
   assert.equal(decision(write(root, p, SPEC('draft'), 'baton:intake')), 'allow');
   assert.equal(decision(write(root, p, SPEC('awaiting-approval'), 'baton:intake')), 'allow');
@@ -58,12 +59,14 @@ test('the gate blocks planner/implementer/reviewer writes until approved', () =>
   assert.equal(decision(write(root, plan, 'x', 'baton:planner')), 'deny', 'awaiting approval');
   assert.equal(decision({ ...bash('npm test', root), agent_type: 'baton:implementer' }), 'deny', 'shell too');
   assert.equal(decision({ tool_name: 'Read', tool_input: { file_path: p }, cwd: root, agent_type: 'baton:planner' }), 'allow', 'reading is fine');
-  assert.equal(decision(write(root, plan, 'x', 'baton:intake')), 'allow', 'intake is not gated');
+  assert.equal(decision(write(root, p, SPEC('draft'), 'baton:intake')), 'allow', 'intake is not gated');
   assert.equal(decision(write(root, plan, 'x')), 'allow', 'main session is not gated');
 
   handlePrompt({ prompt: 'Approve & build', cwd: root });
-  assert.equal(decision(write(root, plan, 'x', 'baton:planner')), 'allow', 'approved');
+  // Open gate: any refusal now comes from plan validation, not from the gate.
+  const gated = (input) => /gate closed/.test(evaluate(input)?.reason ?? '');
+  assert.equal(gated(write(root, plan, 'x', 'baton:planner')), false, 'approved');
 
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('CSV', 'PDF'));
-  assert.equal(decision(write(root, plan, 'x', 'baton:planner')), 'deny', 'spec changed after approval');
+  assert.equal(gated(write(root, plan, 'x', 'baton:planner')), true, 'spec changed after approval');
 });

@@ -60,5 +60,28 @@ Say: "<id> is approved but on hold. Type `/baton <id> build` when you want to st
 ## next: spec-changed
 Say: "spec.md changed after it was approved, so the approval no longer applies." Show the approval message from **next: awaiting-approval**, built from the current spec.md, but first ask the intake subagent (`mode: revise`, request: "Set status: awaiting-approval and clear approved_by, approved_at and spec_hash; change nothing else") to reset the status. End your turn.
 
-## next: planner / implement / review / plan-blocked
-Say that the ticket is approved, and that this Baton version doesn't yet include the planner, implementer and reviewer stages, which are coming in the next build steps. Stop.
+## next: planner
+Call the **`baton:planner`** subagent (foreground) with:
+```
+ticket: <id>
+mode: new
+Workspace root: <workspace from the state above>
+```
+(If the state above says the plan has problems or is for an older spec, include those lines in the prompt.)
+Then read `tickets/<id>/plan.md`:
+- `status: blocked` → continue with **next: plan-blocked**.
+- Otherwise show the person the plan **for information**. This is not an approval step, and the commit approvals come later:
+  > **Plan · <TICKET>** — <Order line>
+  > - <summary line 1>
+  > - <summary line 2>
+  > - <summary line 3>
+  >
+  > Full plan: `tickets/<id>/plan.md`. Say **stop** now if it looks wrong.
+
+  Then continue with **next: implement**.
+
+## next: plan-blocked
+Read the `## Blocked` question in plan.md and ask it with AskUserQuestion (Recommended option first). Then call `baton:planner` again with `mode: answer` and the person's answer. Continue as in **next: planner** after the planner call.
+
+## next: implement / review
+Say that the plan is ready, and that this Baton version doesn't yet include the implementer and reviewer stages, which are coming in the next build steps. Stop.

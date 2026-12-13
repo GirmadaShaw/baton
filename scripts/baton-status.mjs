@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findWorkspaceRoot, loadConfig } from '../hooks/lib/workspace.mjs';
 import { TICKET_ID, normalizeId, ticketDir, readSpec, readActive, gate, planPath } from '../hooks/lib/ticket.mjs';
-import { parse } from '../hooks/lib/frontmatter.mjs';
+import { validatePlan, parsePlan } from '../hooks/lib/plan.mjs';
 
 /** Number of "- Q…" items under "## Open questions" in spec.md. */
 export function openQuestions(specText) {
@@ -53,12 +53,17 @@ export function status(cwd, rawId) {
   if (!g.open) return out(st === 'approved' && spec.fm.spec_hash !== spec.hash ? 'spec-changed' : 'error');
   if (active !== id) return out('error', `error: ${id} is approved but not the active ticket. The person must type /baton ${id} to make it active.`);
 
-  const plan = fs.existsSync(planPath(root, id)) ? parse(fs.readFileSync(planPath(root, id), 'utf8')) : null;
-  lines.push(`plan.md: ${plan ? `status ${plan.status || '?'}` : 'not written yet'}`);
-  // Later stages arrive in later build steps; report them so the command can say so.
-  if (!plan) return out('planner');
-  if (plan.status === 'blocked') return out('plan-blocked');
-  if (plan.status === 'done') return out('review');
+  const planFile = planPath(root, id);
+  if (!fs.existsSync(planFile)) return out('planner', 'plan.md: not written yet');
+  const planText = fs.readFileSync(planFile, 'utf8');
+  const plan = parsePlan(planText);
+  const done = plan.progress.filter((p) => p.done).length;
+  lines.push(`plan.md: status ${plan.fm.status || '?'}; tasks ${plan.tasks.length}; done ${done}`);
+  if (plan.fm.spec_hash !== spec.fm.spec_hash) return out('planner', 'plan.md was made for an older version of the spec; re-plan (mode: new).');
+  if (plan.fm.status === 'blocked') return out('plan-blocked');
+  const { errors } = validatePlan(planText, spec.text, cfg);
+  if (errors.length) return out('planner', `plan.md has problems; re-plan (mode: new):\n- ${errors.join('\n- ')}`);
+  if (plan.fm.status === 'done') return out('review');
   return out('implement');
 }
 
