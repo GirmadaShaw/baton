@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Hooks must behave the same for colleagues on Windows and Mac (doc 06).
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        # node --test with a glob pattern needs Node 22+.
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Unit tests (hooks, parser, frontmatter)
+        run: npm test
+      - name: Sample workspace builds and its repos pass their checks
+        shell: bash
+        run: |
+          node examples/sample-workspace/setup.mjs --force
+          for r in infra backend frontend; do
+            (cd examples/sample-workspace/ws/project/$r && npm test --silent)
+          done

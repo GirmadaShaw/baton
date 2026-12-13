@@ -110,6 +110,10 @@ function main() {
   if (!writeIfAbsent('CLAUDE.md', claudeMd)) note('  → CLAUDE.md exists; compare it with templates/workspace/CLAUDE.md in the plugin');
 
   writeIfAbsent('tickets/.gitkeep', '');
+  // Permission rules back up the hooks: .env reads are denied even if a hook is disabled.
+  if (!writeIfAbsent('.claude/settings.json', fs.readFileSync(path.join(templates, '.claude', 'settings.json'), 'utf8'))) {
+    note('  → add the .env deny rules from templates/workspace/.claude/settings.json to it');
+  }
 
   console.log(`Baton workspace: ${ws}\n- ${log.join('\n- ')}\n\nNext: review the changes, commit them in the workspace repo, then paste a ticket into tickets/<id>/ticket.md.`);
 }
