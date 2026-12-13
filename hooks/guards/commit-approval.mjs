@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseGit, parseCommitArgs, filesToCommit, repoTop, currentBranch, gitLines } from '../lib/git.mjs';
-import { normPath } from '../lib/workspace.mjs';
+import { samePath } from '../lib/workspace.mjs';
 import { activeTicket, roleOf, repoPath } from '../lib/ticket.mjs';
 import { currentTask } from '../lib/plan.mjs';
 import { matchesAny } from '../lib/glob.mjs';
@@ -59,7 +59,7 @@ function implementerCommit(g, commit, ctx, t) {
   }
   const repoDir = path.join(ctx.root, repoPath(ctx.config, task.repo));
   const top = repoTop(g.dir);
-  if (!top || normPath(top) !== normPath(repoDir)) return deny(`${task.id} belongs to the ${task.repo} repo; commit with git -C ${repoPath(ctx.config, task.repo)}.`);
+  if (!top || !samePath(top, repoDir)) return deny(`${task.id} belongs to the ${task.repo} repo; commit with git -C ${repoPath(ctx.config, task.repo)}.`);
   const branch = currentBranch(g.dir);
   if (branch !== `feature/${t.id}`) return deny(`commit on branch feature/${t.id} (current: ${branch}).`);
   if (commit.amend || commit.reuse) return deny('do not amend or reuse commits; make a new commit for this task.');
@@ -105,7 +105,7 @@ export default function commitApproval(input, ctx) {
   // active ticket needs no extra approval: it holds no code.
   if (t && ctx.root && !commit.amend) {
     const top = repoTop(g.dir);
-    if (top && normPath(top) === normPath(ctx.root)) {
+    if (top && samePath(top, ctx.root)) {
       const files = filesToCommit(g.dir, commit);
       const prefix = `tickets/${t.id}/`;
       if (files.length && files.every((f) => f.toLowerCase().startsWith(prefix) && !/\/ticket\.md$/i.test(f))) {

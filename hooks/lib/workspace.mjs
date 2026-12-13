@@ -43,13 +43,37 @@ export function normPath(p, cwd) {
   return process.platform === 'win32' ? s.toLowerCase() : s;
 }
 
+/**
+ * True when a and b are the same folder, even if spelled differently:
+ * symlinks and junctions, macOS /var vs /private/var, Windows 8.3 short
+ * names (RUNNER~1) vs long names. Git always reports the resolved path.
+ */
+export function samePath(a, b) {
+  const real = (p) => { try { return fs.realpathSync.native(p); } catch { return path.resolve(p); } };
+  return normPath(real(a)) === normPath(real(b));
+}
+
 /** Path of p relative to root with forward slashes, or null if p is outside root. */
 export function relToRoot(p, root, cwd) {
   if (!root) return null;
-  const a = normPath(p, cwd);
-  const r = normPath(root);
-  if (a === r) return '';
-  return a.startsWith(r + '/') ? a.slice(r.length + 1) : null;
+  const rel = (a, r) => (a === r ? '' : a.startsWith(r + '/') ? a.slice(r.length + 1) : null);
+  const direct = rel(normPath(p, cwd), normPath(root));
+  if (direct != null) return direct;
+  // Same folder spelled differently (link, /private/var, 8.3 name): compare real paths.
+  return rel(normPath(realish(path.resolve(cwd || '.', String(p)))), normPath(realish(root)));
+}
+
+/** Real path of p, resolving its deepest existing ancestor (p itself may not exist yet). */
+function realish(p) {
+  let head = path.resolve(p);
+  const tail = [];
+  for (;;) {
+    try { return path.join(fs.realpathSync.native(head), ...tail); } catch { /* go up */ }
+    const up = path.dirname(head);
+    if (up === head) return path.resolve(p);
+    tail.unshift(path.basename(head));
+    head = up;
+  }
 }
 
 // tickets/<id>/ticket.md anywhere in a path (absolute or relative, either slash).
