@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Baton Claude Code plugin. Zero runtime dependencies.",
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test \"test/**/*.test.mjs\"",
     "sample": "node examples/sample-workspace/setup.mjs"
