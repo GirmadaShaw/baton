@@ -123,3 +123,49 @@ status: ready
 }
 
 export const MSG = '-m "feat(api): export orders" -m "Refs: T1\nTask: T1/2\nAcceptance: AC-1"';
+
+/** buildFixture() after the implementer: T1 and T2 committed on feature/t1, plan done. */
+export async function builtFixture() {
+  const f = await buildFixture();
+  const { setupBranches } = await import('../scripts/branch-setup.mjs');
+  setupBranches(f.root, 't1');
+  fs.writeFileSync(path.join(f.be, 'src', 'a.mjs'), 'export const a = 2;\nexport const csv = (rows) => rows.join("\\n");\n');
+  git(f.be, 'add', 'src/a.mjs');
+  git(f.be, 'commit', '-q', '-m', 'feat(api): export');
+  const s1 = git(f.be, 'rev-parse', '--short', 'HEAD');
+  fs.writeFileSync(path.join(f.be, 'src', 'b.mjs'), 'export const columns = ["id"];\n');
+  git(f.be, 'add', 'src/b.mjs');
+  git(f.be, 'commit', '-q', '-m', 'feat(api): columns');
+  const s2 = git(f.be, 'rev-parse', '--short', 'HEAD');
+  fs.writeFileSync(f.planFile, fs.readFileSync(f.planFile, 'utf8')
+    .replace('- [ ] T1', `- [x] T1 · backend · ${s1} · 2026-12-14`)
+    .replace('- [ ] T2', `- [x] T2 · backend · ${s2} · 2026-12-14`)
+    .replace('status: ready', 'status: done'));
+  git(f.root, 'add', '-A');
+  git(f.root, 'commit', '-q', '-m', 'progress');
+  return f;
+}
+
+export const QA = (o = {}) => `---
+ticket: T1
+merge_order: [${o.order ?? 'backend'}]
+date: 2026-12-14
+verdict: ${o.verdict ?? 'READY FOR QA'}
+---
+
+# QA · T1 · Export orders
+
+## Tested
+| # | What | Steps | Expected | Result | Evidence |
+|---|---|---|---|---|---|
+${o.rows ?? `| 1 | AC-1 Export downloads a CSV | Orders → Export | CSV file | Pass | node check.mjs passed |
+| 2 | AC-2 Columns match | Open CSV | Same columns | Pass | src/b.mjs:1 |`}
+
+## Please check manually
+${o.manual ?? '- Download in a real browser.'}
+
+## Reviewer fixes
+${o.fixes ?? 'None.'}
+
+${o.footer ?? 'QA PASS ≠ safe to merge — the human PR review is still required.'}
+`;

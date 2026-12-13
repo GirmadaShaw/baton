@@ -109,4 +109,29 @@ Tell the person in one line: "Building <TICKET>: one commit per task, and you ap
    - anything else → show it and stop.
 
 ## next: review
-Say that every task is committed, and that this Baton version doesn't yet include the reviewer and QA report, which are coming in the next build step. List each touched repo's branch `feature/<id>` for the person to push when ready. Stop.
+1. Get the review scope from git:
+   ```
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/review-scope.mjs" <id>
+   ```
+2. Call **`baton:reviewer`** (foreground) with:
+   ```
+   ticket: <id>
+   Workspace root: <workspace>
+   scope:
+   <the whole output of step 1>
+   ```
+   Its fix approvals appear to the person as permission prompts while it runs.
+3. Re-check the state with `baton-status.mjs <id>`. If it says `next: done`, continue with **next: done**. Otherwise show it and stop.
+
+## next: done
+Read `tickets/<id>/qa-report.md` and show the person:
+
+> **<TICKET> · QA: <verdict>** — <n> tested, <n> to check manually, <n> reviewer fixes
+> Report for testers: `tickets/<id>/qa-report.md`
+>
+> **Next, by you:** push and open one PR per repo into `<prTarget from baton.config.json>`, merging in this order: <merge_order>
+> - `git -C <repo path> push -u origin feature/<id>`, one line per repo in merge order
+>
+> Each PR description: link the ticket and the other PRs, and paste the QA report's "Tested" and "Please check manually" sections. **QA PASS ≠ safe to merge**: each PR still needs a human review.
+
+Don't push or open PRs yourself. Stop.

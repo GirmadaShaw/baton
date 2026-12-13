@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { findWorkspaceRoot, loadConfig } from '../hooks/lib/workspace.mjs';
 import { TICKET_ID, normalizeId, ticketDir, readSpec, readActive, gate, planPath } from '../hooks/lib/ticket.mjs';
 import { validatePlan, parsePlan, currentTask } from '../hooks/lib/plan.mjs';
+import { parse } from '../hooks/lib/frontmatter.mjs';
 
 /** Number of "- Q…" items under "## Open questions" in spec.md. */
 export function openQuestions(specText) {
@@ -64,7 +65,13 @@ export function status(cwd, rawId) {
   if (plan.fm.status === 'blocked') return out('plan-blocked');
   const { errors } = validatePlan(planText, spec.text, cfg);
   if (errors.length) return out('planner', `plan.md has problems; re-plan (mode: new):\n- ${errors.join('\n- ')}`);
-  if (plan.fm.status === 'done') return out('review');
+  if (plan.fm.status === 'done') {
+    const qaFile = path.join(dir, 'qa-report.md');
+    if (!fs.existsSync(qaFile)) return out('review');
+    const qa = parse(fs.readFileSync(qaFile, 'utf8'));
+    lines.push(`qa-report.md: verdict ${qa.verdict || '?'}`);
+    return out('done');
+  }
   return out('implement');
 }
 
