@@ -130,4 +130,4 @@ function main() {
   console.log(`Baton workspace: ${ws}\n- ${log.join('\n- ')}\n\nNext: review the changes, commit them in the workspace repo, then paste a ticket into tickets/<id>/ticket.md.`);
 }
 
-try { main(); } catch (e) { console.error(`baton-init failed: ${e.message}`); process.exit(1); }
+try { main(); } catch (e) { console.error(`init failed: ${e.message}`); process.exit(1); }

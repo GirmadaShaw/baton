@@ -48,7 +48,7 @@ export function setupBranches(cwd, rawId) {
       git(dir, 'checkout', '-q', '-b', branch);
       lines.push(`${repo}: created ${branch} from an up-to-date ${base} (${git(dir, 'rev-parse', '--short', 'HEAD')})`);
     } catch (e) {
-      return stop(`${repo}: ${gitErr(e)}. Nothing was forced; fix this and run /baton ${id} again.`);
+      return stop(`${repo}: ${gitErr(e)}. Nothing was forced; fix this and run /baton:run ${id} again.`);
     }
   }
   return { ok: true, lines };

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prints where a ticket stands and which stage /baton should run next.
 // Usage: node baton-status.mjs <ticket-id> [build] [--cwd <dir>]
-// The /baton command embeds this output, so the stage decision is made by
+// The /baton:run command embeds this output, so the stage decision is made by
 // code reading the files, not by the model's memory of the conversation.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,9 +23,9 @@ export function status(cwd, rawId) {
   const lines = [];
   const out = (next, ...more) => ({ next, lines: [...lines, ...more, `next: ${next}`] });
   const root = findWorkspaceRoot(cwd);
-  if (!root) return out('error', 'error: no baton.config.json found here or above. Run /baton:baton-init in the workspace folder first.');
+  if (!root) return out('error', 'error: no baton.config.json found here or above. Run /baton:init in the workspace folder first.');
   const id = normalizeId(rawId);
-  if (!id) return out('error', 'error: no ticket id given. Usage: /baton <ticket-id>');
+  if (!id) return out('error', 'error: no ticket id given. Usage: /baton:run <ticket-id>');
   if (!TICKET_ID.test(id)) return out('error', `error: "${rawId}" is not a valid ticket id (use the lowercase Jira key, e.g. sdpl-182).`);
   const dir = ticketDir(root, id);
   const rel = (p) => path.relative(root, p).replace(/\\/g, '/');
@@ -37,7 +37,7 @@ export function status(cwd, rawId) {
   const cfg = loadConfig(root) ?? {};
   lines.push(`repos in workspace: ${(cfg.repoOrder ?? Object.keys(cfg.repos ?? {})).join(', ') || '(none configured)'}`);
   const active = readActive(root)?.ticket;
-  lines.push(`active ticket: ${active ?? '(none)'}${active && active !== id ? '  ← differs; the person must type /baton ' + id + ' to switch' : ''}`);
+  lines.push(`active ticket: ${active ?? '(none)'}${active && active !== id ? '  ← differs; the person must type /baton:run ' + id + ' to switch' : ''}`);
 
   const spec = readSpec(root, id);
   if (!spec) return out('intake', 'spec.md: not written yet');
@@ -52,7 +52,7 @@ export function status(cwd, rawId) {
   const g = gate(root, id);
   lines.push(`gate: ${g.open ? 'open' : 'closed'} (${g.reason})`);
   if (!g.open) return out(st === 'approved' && spec.fm.spec_hash !== spec.hash ? 'spec-changed' : 'error');
-  if (active !== id) return out('error', `error: ${id} is approved but not the active ticket. The person must type /baton ${id} to make it active.`);
+  if (active !== id) return out('error', `error: ${id} is approved but not the active ticket. The person must type /baton:run ${id} to make it active.`);
 
   const planFile = planPath(root, id);
   if (!fs.existsSync(planFile)) return out('planner', 'plan.md: not written yet');

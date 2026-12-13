@@ -9,7 +9,7 @@ nav_order: 1
 Paste the ticket. Pass the baton.
 {: .fs-6 .fw-300 }
 
-Baton is a Claude Code plugin. You paste a ticket into a folder, type one command, and Claude Code agents work **one at a time** to turn it into:
+Baton is a Claude Code plugin. You paste a ticket into a folder, type `/baton:run <ticket>`, and Claude Code agents work **one at a time** to turn it into:
 
 1. a short **refined ticket** that you approve,
 2. a **plan** of small tasks across backend, frontend and infra,

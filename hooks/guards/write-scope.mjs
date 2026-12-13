@@ -31,7 +31,7 @@ export default function writeScope(input, ctx) {
   if (!WRITE_TOOLS.has(tool)) return null;
 
   const id = ctx.root ? readActive(ctx.root)?.ticket : null;
-  if (!id) return deny(`no active ticket; the person starts one with /baton <id>.`);
+  if (!id) return deny(`no active ticket; the person starts one with /baton:run <id>.`);
   const allowed = r === 'intake' ? specPath(ctx.root, id) : planPath(ctx.root, id);
   const target = normPath(allowed);
   for (const p of toolPaths(input)) {

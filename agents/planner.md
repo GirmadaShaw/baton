@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Baton planner agent. Turns an approved tickets/<id>/spec.md into tickets/<id>/plan.md, an ordered list of one-commit tasks across repos, blockers first. Used by the /baton command only.
+description: Baton planner agent. Turns an approved tickets/<id>/spec.md into tickets/<id>/plan.md, an ordered list of one-commit tasks across repos, blockers first. Used by the /baton:run command only.
 tools: Read, Grep, Glob, Write, Edit
 ---
 

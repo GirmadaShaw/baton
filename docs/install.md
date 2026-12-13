@@ -67,7 +67,7 @@ project/                      ← the workspace repo
    ```
 2. Start Claude Code in `project/` and run:
    ```
-   /baton:baton-init
+   /baton:init
    ```
    It finds the repos, guesses each repo's check commands, and creates the files below. It never overwrites anything you wrote and never commits.
 3. **Review `baton.config.json`** (see [Configuration](configuration.md)), especially each repo's `checks`. Baton only ever runs the commands listed there.
@@ -77,7 +77,7 @@ project/                      ← the workspace repo
    git add -A && git commit -m "chore: set up Baton workspace"
    ```
 
-What `/baton:baton-init` creates:
+What `/baton:init` creates:
 
 | File | What it is |
 |---|---|

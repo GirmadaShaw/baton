@@ -40,8 +40,10 @@ export function parseReply(text) {
   return null;
 }
 
-// `/baton <id> [build]` or the plugin-namespaced `/baton:baton <id> [build]`.
-const BATON_CMD = /^\s*\/(?:baton:)?baton\s+(\S+)(?:\s+(\S+))?/i;
+// `/baton:run <id>` starts or resumes a ticket; `/baton:build <id>` starts one
+// approved with "build later". (The `baton:` prefix is optional, as Claude Code
+// accepts a plugin command without it when the name is unique.)
+const BATON_CMD = /^\s*\/(?:baton:)?(run|build)\s+(\S+)/i;
 
 function gitUser(root) {
   const get = (k) => { try { return execFileSync('git', ['-C', root, 'config', k], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
@@ -68,12 +70,12 @@ export function handlePrompt(input, now = new Date()) {
   // 1. The person starts or resumes a ticket: remember it as the active ticket.
   const cmd = BATON_CMD.exec(prompt);
   if (cmd) {
-    const id = normalizeId(cmd[1]);
+    const id = normalizeId(cmd[2]);
     if (!TICKET_ID.test(id) || !fs.existsSync(ticketDir(root, id))) return null; // the command itself reports the problem
     writeActive(root, id);
-    if ((cmd[2] ?? '').toLowerCase() !== 'build') return null;
+    if (cmd[1].toLowerCase() !== 'build') return null;
 
-    // `/baton <id> build` releases a ticket the person approved with "build later".
+    // `/baton:build <id>` releases a ticket the person approved with "build later".
     const spec = readSpec(root, id);
     if (spec?.fm.status !== 'approved-hold') return null;
     if (spec.fm.spec_hash !== spec.hash) {
@@ -84,7 +86,7 @@ export function handlePrompt(input, now = new Date()) {
     }
     const f = record(spec, 'approved', root, now);
     return {
-      context: `Baton: the person released ${id} for building (approved_by: ${f.approved_by}). Continue /baton ${id} from the planner stage.`,
+      context: `Baton: the person released ${id} for building (approved_by: ${f.approved_by}). Continue /baton:run ${id} from the planner stage.`,
       message: `Baton: ${id} approved for building by ${f.approved_by}.`,
     };
   }
@@ -100,8 +102,8 @@ export function handlePrompt(input, now = new Date()) {
   if (decision === 'approved' || decision === 'approved-hold') {
     const f = record(spec, decision, root, now);
     const next = decision === 'approved'
-      ? `Continue /baton ${id} from the planner stage.`
-      : `Do not start the planner. Tell the person they can start building later with /baton ${id} build.`;
+      ? `Continue /baton:run ${id} from the planner stage.`
+      : `Do not start the planner. Tell the person they can start building later with /baton:build ${id}.`;
     return {
       context: `Baton: the person's reply was recorded as ${decision} for ${id} (approved_by: ${f.approved_by}, at ${f.approved_at}). ${next}`,
       message: `Baton: ${id} ${decision === 'approved' ? 'approved & build' : 'approved, build later'} — recorded for ${f.approved_by}.`,

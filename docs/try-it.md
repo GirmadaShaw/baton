@@ -26,23 +26,25 @@ claude --plugin-dir ../../../..
 
 ## 3. Run a ticket
 
-| Ticket | Kind | What it exercises |
-|---|---|---|
-| `demo-3` | tiny infra chore | The whole flow in a few minutes; one task, one commit |
-| `demo-2` | bug | Bug spec with Current / Expected / Must not change |
-| `demo-1` | cross-repo feature | Questions, a 3-task plan across backend and frontend |
+| Ticket folder | The ticket asks for… | Kind | Shows you |
+|---|---|---|---|
+| `raise-backend-timeout` | the backend timeout raised from 30s to 60s | small infra change | The whole flow in a few minutes: one task, one commit |
+| `fix-all-status-filter` | the "All" status filter fixed (it shows no orders) | bug | A bug spec with *Current / Expected / Must not change* |
+| `export-orders-csv` | an "Export CSV" button for the orders list | feature across backend + frontend | Questions, a 3-task plan, commits in two repos |
 
 Start with:
 
 ```
-/baton:baton demo-3
+/baton:run raise-backend-timeout
 ```
 
 Then follow along: answer the question, reply **Approve & build**, and approve the commit prompt. [Run a ticket](run-a-ticket.md) explains each step.
 
+Lost track? `/baton:status raise-backend-timeout` tells you where the ticket stands and what to type next.
+
 ## What to look at afterwards
 
-- `tickets/demo-3/spec.md`: the refined ticket and your approval record
-- `tickets/demo-3/plan.md`: the tasks and their commit shas
-- `tickets/demo-3/qa-report.md`: the report for testers
+- `tickets/raise-backend-timeout/spec.md`: the refined ticket and your approval record
+- `tickets/raise-backend-timeout/plan.md`: the tasks and their commit shas
+- `tickets/raise-backend-timeout/qa-report.md`: the report for testers
 - `git -C infra log -1`: the commit, with `Refs:`, `Task:` and `Acceptance:` trailers

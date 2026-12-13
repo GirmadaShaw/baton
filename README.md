@@ -9,7 +9,7 @@ claude plugin marketplace add GirmadaShaw/baton
 claude plugin install baton@baton
 ```
 
-Then, in your workspace folder: `/baton:baton-init`, paste a ticket into `tickets/<id>/ticket.md`, and run `/baton:baton <id>`.
+Then, in your workspace folder: `/baton:init`, paste a ticket into `tickets/<id>/ticket.md`, and run `/baton:run <id>`.
 
 Try it on a sample project: `npm run sample`, then see [Try it on the sample](https://girmadashaw.github.io/baton/try-it.html).
 

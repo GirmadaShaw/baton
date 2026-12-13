@@ -5,14 +5,14 @@ nav_order: 6
 
 # Example walkthrough: a cross-repo feature
 
-This follows a real run on the sample project's `demo-1` ticket, shortened. The commit prompt is illustrative; the other excerpts are from real runs.
+This follows a real run on the sample project's `export-orders-csv` ticket, shortened. The commit prompt is illustrative; the other excerpts are from real runs.
 
 ## The pasted ticket
 
-`tickets/demo-1/ticket.md`:
+`tickets/export-orders-csv/ticket.md`:
 
 ```
-DEMO-1  Export orders to CSV
+Export orders to CSV
 
 As an ops person I want to download the orders I'm looking at as a CSV so I can do
 reconciliation in Excel. Should respect whatever filter is selected. Big exports have
@@ -22,7 +22,7 @@ been a problem before (timeouts), maybe cap it?
 ## Intake asks what matters
 
 ```
-/baton:baton demo-1
+/baton:run export-orders-csv
 ```
 
 The intake agent read the backend and frontend code, then asked four questions, one at a time, each with a recommendation:
@@ -44,7 +44,7 @@ The answers land in the spec as decisions:
 
 ## You approve
 
-> **DEMO-1 · Export orders to CSV** (M · backend + frontend)
+> **EXPORT-ORDERS-CSV · Export orders to CSV** (M · backend + frontend)
 > - Export endpoint `GET /orders/export` reuses the status filter and caps exports at 10,000 rows (413 above that)
 > - Export button in the orders toolbar downloads the CSV for the selected status
 > - No infra changes; the 10,000-row cap is not yet timed against the 30s backend timeout
@@ -89,11 +89,11 @@ Approve? (No + a note = change …)
 
 ## The QA report
 
-From the same kind of run (`demo-3`, the infra chore):
+From the same kind of run (`raise-backend-timeout`, the infra chore):
 
 ```markdown
 ---
-ticket: DEMO-3
+ticket: RAISE-BACKEND-TIMEOUT
 merge_order: [infra]
 date: 2026-12-13
 verdict: READY FOR QA
@@ -103,7 +103,7 @@ verdict: READY FOR QA
 | # | What | Steps | Expected | Result | Evidence |
 |---|---|---|---|---|---|
 | 1 | AC-1 Timeout is 60 | Open `infra/services.json` | `backend.limits.requestTimeoutSeconds` is 60 | Pass | infra/services.json:8 |
-| 2 | AC-2 No other value changes | Diff `main..feature/demo-3` in infra | Only the timeout line differs | Pass | git diff: one line, 30 → 60 |
+| 2 | AC-2 No other value changes | Diff `main..feature/raise-backend-timeout` in infra | Only the timeout line differs | Pass | git diff: one line, 30 → 60 |
 | 3 | AC-3 infra tests pass | `cd infra && npm run test` | Validator passes | Pass | "services.json ok" |
 
 ## Please check manually
@@ -119,8 +119,8 @@ QA PASS ≠ safe to merge — the human PR review is still required.
 ## You finish
 
 ```
-git -C backend push -u origin feature/demo-1
-git -C frontend push -u origin feature/demo-1
+git -C backend push -u origin feature/export-orders-csv
+git -C frontend push -u origin feature/export-orders-csv
 ```
 
 Open one PR per repo into `stage`, link them to each other, and merge backend first.

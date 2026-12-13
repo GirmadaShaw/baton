@@ -97,7 +97,7 @@ export async function buildFixture() {
 
   const spec = SPEC().replace('- AC-1: Export downloads a CSV', '- AC-1: Export downloads a CSV\n- AC-2: Columns match');
   writeSpec(root, 't1', spec);
-  handlePrompt({ prompt: '/baton t1', cwd: root });
+  handlePrompt({ prompt: '/baton:run t1', cwd: root });
   handlePrompt({ prompt: 'Approve & build', cwd: root });
   const hash = parse(fs.readFileSync(path.join(root, 'tickets', 't1', 'spec.md'), 'utf8')).spec_hash;
   const planFile = path.join(root, 'tickets', 't1', 'plan.md');

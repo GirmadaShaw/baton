@@ -11,7 +11,7 @@ nav_order: 8
 
 ## `baton.config.json`
 
-Lives in the workspace root; `/baton:baton-init` creates it. Hooks read it on every call.
+Lives in the workspace root; `/baton:init` creates it. Hooks read it on every call.
 
 ```json
 {
@@ -49,7 +49,7 @@ Get `checks` right: they're what "checks passed" in a commit prompt means. A rep
 
 ## `.claude/settings.json`
 
-`/baton:baton-init` adds these to the workspace settings (merging with any you have):
+`/baton:init` adds these to the workspace settings (merging with any you have):
 
 | Setting | Why |
 |---|---|

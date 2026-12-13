@@ -27,7 +27,7 @@ status: ready
 function approvedWorkspace() {
   const root = workspace();
   writeSpec(root, 't1', SPEC());
-  handlePrompt({ prompt: '/baton t1', cwd: root });
+  handlePrompt({ prompt: '/baton:run t1', cwd: root });
   handlePrompt({ prompt: 'Approve & build', cwd: root });
   const hash = parse(fs.readFileSync(path.join(root, 'tickets', 't1', 'spec.md'), 'utf8')).spec_hash;
   return { root, hash, plan: path.join(root, 'tickets', 't1', 'plan.md'), spec: path.join(root, 'tickets', 't1', 'spec.md') };
