@@ -95,7 +95,7 @@ function main() {
   // .gitignore: the code repos are separate git repos, never part of this one.
   const giPath = path.join(ws, '.gitignore');
   const existing = fs.existsSync(giPath) ? fs.readFileSync(giPath, 'utf8').split(/\r?\n/) : [];
-  const wanted = [...repos.map((r) => `${r}/`), 'work/', 'tickets/*/.baton/'];
+  const wanted = [...repos.map((r) => `${r}/`), 'work/', '.baton/', 'tickets/*/.baton/'];
   const missing = wanted.filter((w) => !existing.includes(w));
   if (missing.length) {
     const prefix = existing.length && existing.at(-1) !== '' ? '\n' : '';
