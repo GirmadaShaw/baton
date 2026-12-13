@@ -36,6 +36,23 @@ export function currentTask(planText) {
   return null;
 }
 
+/**
+ * Reviewer fix lines under "## Review fixes": "- [x] R1 · backend · pending"
+ * or "- [x] R1 · backend · a1b2c3d · …".
+ * @returns {{ id: string, repo: string, done: boolean, committed: boolean, sha: string|null }[]}
+ */
+export function reviewFixes(planText) {
+  const out = [];
+  for (const line of section(split(String(planText ?? '')).body, 'Review fixes').split(/\r?\n/)) {
+    const m = /^\s*-\s*\[( |x|X)\]\s*(R\d+)\s*·?\s*([\w.-]+)?(.*)$/.exec(line);
+    if (m) {
+      const sha = SHA.exec(m[4] ?? '')?.[0] ?? null;
+      out.push({ id: m[2].toUpperCase(), repo: (m[3] ?? '').toLowerCase(), done: m[1] !== ' ', committed: !!sha, sha });
+    }
+  }
+  return out;
+}
+
 /** The last task that is ticked and has a commit sha, or null. */
 export function lastCommittedTask(planText) {
   const { tasks, progress } = parsePlan(planText);

@@ -11,8 +11,9 @@ import writeScope from './write-scope.mjs';
 import taskScope from './task-scope.mjs';
 import commitApproval from './commit-approval.mjs';
 import foreground from './foreground.mjs';
+import reviewScope from './review-scope.mjs';
 
-export const GUARDS = [destructive, protectedFiles, approvalFields, approvalGate, writeScope, taskScope, commitApproval, foreground];
+export const GUARDS = [destructive, protectedFiles, approvalFields, approvalGate, writeScope, taskScope, commitApproval, foreground, reviewScope];
 
 export function evaluate(input, guards = GUARDS) {
   const ctx = workspaceContext(input.cwd || process.cwd());

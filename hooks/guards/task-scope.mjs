@@ -31,7 +31,7 @@ export function forbiddenGit(g) {
   }
 }
 
-function checkPlanEdit(input, file, before) {
+export function checkPlanEdit(input, file, before) {
   const after = contentAfter(input, before);
   if (after == null) return null;
   const a = parsePlan(before ?? '');
