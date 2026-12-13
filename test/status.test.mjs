@@ -26,10 +26,10 @@ test('walks the stages from the files', () => {
   writeSpec(root, 't1', SPEC('awaiting-approval'));
   assert.equal(next(root, 't1'), 'awaiting-approval');
 
-  handlePrompt({ prompt: '/baton t1', cwd: root });
+  handlePrompt({ prompt: '/baton:run t1', cwd: root });
   handlePrompt({ prompt: 'build later', cwd: root });
   assert.equal(next(root, 't1'), 'on-hold');
-  handlePrompt({ prompt: '/baton t1 build', cwd: root });
+  handlePrompt({ prompt: '/baton:build t1', cwd: root });
   assert.equal(next(root, 't1'), 'planner');
 
   const planFile = path.join(root, 'tickets', 't1', 'plan.md');

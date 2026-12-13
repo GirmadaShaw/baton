@@ -11,7 +11,7 @@ nav_order: 4
 
 ## 1. Paste the ticket
 
-Make a folder named after the ticket key in **lowercase** and paste the ticket text, unchanged, into `ticket.md`:
+Make a folder for the ticket under `tickets/`, named after its Jira key in **lowercase** (or a short name like `export-orders-csv` if there's no key), and paste the ticket text, unchanged, into `ticket.md`:
 
 ```
 tickets/sdpl-182/ticket.md
@@ -25,10 +25,10 @@ tickets/sdpl-182/ticket.md
 ## 2. Start Baton
 
 ```
-/baton:baton sdpl-182
+/baton:run sdpl-182
 ```
 
-Baton always works out where the ticket stands from its files, so you can run the same command again at any time to **resume**.
+Baton always works out where the ticket stands from its files, so you can run the same command again at any time to **resume**. To just look, without running anything: `/baton:status sdpl-182`.
 
 ## 3. Answer questions (if any)
 
@@ -51,7 +51,7 @@ You'll see something like:
 | You type | What happens |
 |---|---|
 | `Approve & build` (or `approve`, `yes`, `lgtm`) | Approval is recorded with your git name and the time; building starts |
-| `Approve, build later` (or `build later`) | Approved but on hold. Start later with `/baton:baton sdpl-182 build` |
+| `Approve, build later` (or `build later`) | Approved but on hold. Start later with `/baton:build sdpl-182` |
 | `Change …` (e.g. `Change AC-3 to 5,000 rows`) | The intake agent revises the spec and asks again |
 | Anything else (e.g. `yes but …`, a question) | **Not** an approval. Claude answers and asks again |
 
@@ -79,7 +79,7 @@ Approve? (No + a note = change …)
 
 - **Yes**: the commit is made, then the next task starts.
 - **No, with a note** (e.g. "use the existing CSV helper"): the agent changes it and asks again.
-- **No, with "stop"**: the ticket pauses with a question in `plan.md`; run `/baton:baton sdpl-182` to continue.
+- **No, with "stop"**: the ticket pauses with a question in `plan.md`; run `/baton:run sdpl-182` to continue.
 
 The three points always answer: *what changed*, *what to be careful about*, *how it was checked*.
 

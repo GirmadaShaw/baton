@@ -174,20 +174,20 @@ process.stdout.write('services.json ok\\n');
 };
 
 const TICKETS = {
-  'demo-1': `
-DEMO-1  Export orders to CSV
+  'export-orders-csv': `
+Export orders to CSV
 
 As an ops person I want to download the orders I'm looking at as a CSV so I can do reconciliation in Excel.
 Should respect whatever filter is selected. Big exports have been a problem before (timeouts), maybe cap it?
 `,
-  'demo-2': `
-DEMO-2  Bug: "All" status shows no orders
+  'fix-all-status-filter': `
+Bug: "All" status shows no orders
 
 Steps: Orders page -> pick a status -> switch back to "All". List is empty. Refresh doesn't help.
 Expected: all orders. Reported by support, happens every time.
 `,
-  'demo-3': `
-DEMO-3  Raise backend request timeout to 60s
+  'raise-backend-timeout': `
+Raise backend request timeout to 60s
 
 Reports endpoint is slow on month end, ops asked for 60 seconds instead of 30.
 `,
@@ -262,7 +262,7 @@ function main() {
   git(project, 'add', '-A');
   git(project, ...IDENT, 'commit', '-q', '-m', 'chore: baton workspace with demo tickets');
 
-  console.log(`\nSample workspace ready: ${project}\nRun:  cd "${project}" && claude --plugin-dir "${pluginRoot}"\nThen: /baton demo-1`);
+  console.log(`\nSample workspace ready: ${project}\nRun:  cd "${project}" && claude --plugin-dir "${pluginRoot}"\nThen: /baton:run raise-backend-timeout   (smallest; see the other tickets in tickets/)`);
 }
 
 try { main(); } catch (e) { console.error(`sample setup failed: ${e.message}`); process.exit(1); }

@@ -1,7 +1,7 @@
 // Ticket folder layout, the active-ticket record and the approval gate (doc 02).
 //
 // The active ticket is written only by the UserPromptSubmit hook when the
-// person types `/baton <id>`, so agents can't switch which ticket the gate checks.
+// person types `/baton:run <id>`, so agents can't switch which ticket the gate checks.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse, bodyHash } from './frontmatter.mjs';
@@ -39,11 +39,11 @@ export function readSpec(root, id) {
  */
 export function gate(root, id) {
   if (!root) return { open: false, reason: 'no Baton workspace (baton.config.json) found' };
-  if (!id) return { open: false, reason: 'no active ticket; the person starts one with /baton <id>' };
+  if (!id) return { open: false, reason: 'no active ticket; the person starts one with /baton:run <id>' };
   const spec = readSpec(root, id);
   if (!spec) return { open: false, reason: `tickets/${id}/spec.md does not exist yet; run intake first` };
   const { status, spec_hash: approvedHash, approved_by: by } = spec.fm;
-  if (status === 'approved-hold') return { open: false, status, reason: `${id} is approved but on hold; the person resumes it with /baton ${id} build` };
+  if (status === 'approved-hold') return { open: false, status, reason: `${id} is approved but on hold; the person resumes it with /baton:build ${id}` };
   if (status !== 'approved') return { open: false, status, reason: `${id} is not approved (status: ${status || 'none'})` };
   if (!by || !approvedHash) return { open: false, status, reason: `${id} has status approved but no approval record; approval must come from the person's reply` };
   if (approvedHash !== spec.hash) return { open: false, status, reason: `tickets/${id}/spec.md changed after it was approved; the person must approve it again` };

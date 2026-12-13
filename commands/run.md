@@ -1,6 +1,6 @@
 ---
-description: Run a pasted ticket through Baton (intake → your approval → planner → implementer → reviewer), one agent at a time
-argument-hint: "<ticket-id> [build]"
+description: Run or resume a ticket through Baton (intake → your approval → planner → implementer → reviewer), one agent at a time
+argument-hint: "<ticket-id>"
 allowed-tools: Bash(node:*), Read, Glob, Grep, Agent, AskUserQuestion
 ---
 # Baton
@@ -55,7 +55,7 @@ Read spec.md and show the person **exactly this shape**, and nothing more:
 Then **end your turn**. Don't use AskUserQuestion for this, and don't continue to the planner. The approval only counts when the person types it as a message, because a hook records it from their own words.
 
 ## next: on-hold
-Say: "<id> is approved but on hold. Type `/baton <id> build` when you want to start building." Stop.
+Say: "<id> is approved but on hold. Type `/baton:build <id>` when you want to start building." Stop.
 
 ## next: spec-changed
 Say: "spec.md changed after it was approved, so the approval no longer applies." Show the approval message from **next: awaiting-approval**, built from the current spec.md, but first ask the intake subagent (`mode: revise`, request: "Set status: awaiting-approval and clear approved_by, approved_at and spec_hash; change nothing else") to reset the status. End your turn.

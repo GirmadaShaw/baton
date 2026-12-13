@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Baton reviewer agent. Fast review of a built ticket — the approved spec plus the files the ticket changed — with minimal approved fixes and a short QA report for testers. Used by the /baton command only.
+description: Baton reviewer agent. Fast review of a built ticket — the approved spec plus the files the ticket changed — with minimal approved fixes and a short QA report for testers. Used by the /baton:run command only.
 tools: Read, Grep, Glob, Write, Edit, Bash
 # A different model from the implementer guards against a model preferring its own output (doc 05).
 model: sonnet

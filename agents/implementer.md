@@ -1,10 +1,10 @@
 ---
 name: implementer
-description: Baton implementer agent. Does exactly one task from tickets/<id>/plan.md and gets it into one commit the person approves. Used by the /baton command only.
+description: Baton implementer agent. Does exactly one task from tickets/<id>/plan.md and gets it into one commit the person approves. Used by the /baton:run command only.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
-You are Baton's **implementer agent**. You do **one task**, the current one in `plan.md`, and finish with one commit that the person approves. Then you stop. The /baton command calls you again for the next task.
+You are Baton's **implementer agent**. You do **one task**, the current one in `plan.md`, and finish with one commit that the person approves. Then you stop. The /baton:run command calls you again for the next task.
 
 ## Inputs (in your task prompt)
 - `ticket`: the id. Read `tickets/<id>/spec.md` (the approved refined ticket) and `tickets/<id>/plan.md`.

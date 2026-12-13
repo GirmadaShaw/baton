@@ -12,7 +12,7 @@ const edit = (root, file, old_string, new_string, agent_type) => ({ tool_name: '
 
 test('agents may write spec.md but cannot approve it', () => {
   const root = workspace();
-  handlePrompt({ prompt: '/baton t1', cwd: root }); // intake writes only the active ticket's spec
+  handlePrompt({ prompt: '/baton:run t1', cwd: root }); // intake writes only the active ticket's spec
   const p = path.join(root, 'tickets', 't1', 'spec.md');
   assert.equal(decision(write(root, p, SPEC('draft'), 'baton:intake')), 'allow');
   assert.equal(decision(write(root, p, SPEC('awaiting-approval'), 'baton:intake')), 'allow');
@@ -30,7 +30,7 @@ test('agents may write spec.md but cannot approve it', () => {
 test('after approval, agents may clear the record (reset) but not forge a new one', () => {
   const root = workspace();
   const p = writeSpec(root, 't1', SPEC());
-  handlePrompt({ prompt: '/baton t1', cwd: root });
+  handlePrompt({ prompt: '/baton:run t1', cwd: root });
   handlePrompt({ prompt: 'Approve & build', cwd: root });
   const approved = fs.readFileSync(p, 'utf8');
   const by = /approved_by: (.*?)\s{2,}#/.exec(approved)[1];
@@ -55,7 +55,7 @@ test('the gate blocks planner/implementer/reviewer writes until approved', () =>
   for (const agent of ['baton:planner', 'baton:implementer', 'baton:reviewer', 'implementer'])
     assert.equal(decision(write(root, plan, 'x', agent)), 'deny', `${agent} with no active ticket`);
 
-  handlePrompt({ prompt: '/baton t1', cwd: root });
+  handlePrompt({ prompt: '/baton:run t1', cwd: root });
   assert.equal(decision(write(root, plan, 'x', 'baton:planner')), 'deny', 'awaiting approval');
   assert.equal(decision({ ...bash('npm test', root), agent_type: 'baton:implementer' }), 'deny', 'shell too');
   assert.equal(decision({ tool_name: 'Read', tool_input: { file_path: p }, cwd: root, agent_type: 'baton:planner' }), 'allow', 'reading is fine');
