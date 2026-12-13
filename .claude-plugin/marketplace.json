@@ -1,0 +1,12 @@
+{
+  "name": "baton",
+  "owner": { "name": "GirmadaShaw" },
+  "metadata": { "description": "Baton: paste the ticket, pass the baton." },
+  "plugins": [
+    {
+      "name": "baton",
+      "source": "./",
+      "description": "Sequential Claude Code agents turn a pasted ticket into an approved spec, a plan, one approved commit per task across repos, and a QA report."
+    }
+  ]
+}

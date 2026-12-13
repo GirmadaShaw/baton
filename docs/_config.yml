@@ -1,0 +1,10 @@
+title: Baton
+description: Paste the ticket. Pass the baton. Claude Code agents take a pasted ticket to approved commits and a QA report, one agent at a time.
+remote_theme: just-the-docs/just-the-docs
+plugins:
+  - jekyll-remote-theme
+color_scheme: light
+search_enabled: true
+aux_links:
+  "Baton on GitHub": "https://github.com/GirmadaShaw/baton"
+footer_content: "Baton v0.1 — QA PASS ≠ safe to merge: every PR still needs a human review."

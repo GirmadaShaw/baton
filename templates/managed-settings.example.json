@@ -1,0 +1,11 @@
+{
+  "$comment": "Example managed settings for an office rollout (doc 06). IT deploys this file to the managed-settings location; nothing in a person's own settings can override these keys. Review with your security team before use.",
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "Read(./**/.env)",
+      "Read(./**/.env.*)"
+    ]
+  },
+  "cleanupPeriodDays": 14
+}
