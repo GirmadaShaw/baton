@@ -7,8 +7,9 @@ import destructive from './destructive.mjs';
 import protectedFiles from './protected-files.mjs';
 import approvalFields from './approval-fields.mjs';
 import approvalGate from './gate.mjs';
+import writeScope from './write-scope.mjs';
 
-export const GUARDS = [destructive, protectedFiles, approvalFields, approvalGate];
+export const GUARDS = [destructive, protectedFiles, approvalFields, approvalGate, writeScope];
 
 export function evaluate(input, guards = GUARDS) {
   const ctx = workspaceContext(input.cwd || process.cwd());
