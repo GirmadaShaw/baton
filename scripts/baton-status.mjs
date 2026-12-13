@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findWorkspaceRoot, loadConfig } from '../hooks/lib/workspace.mjs';
 import { TICKET_ID, normalizeId, ticketDir, readSpec, readActive, gate, planPath } from '../hooks/lib/ticket.mjs';
-import { validatePlan, parsePlan } from '../hooks/lib/plan.mjs';
+import { validatePlan, parsePlan, currentTask } from '../hooks/lib/plan.mjs';
 
 /** Number of "- Q…" items under "## Open questions" in spec.md. */
 export function openQuestions(specText) {
@@ -57,8 +57,9 @@ export function status(cwd, rawId) {
   if (!fs.existsSync(planFile)) return out('planner', 'plan.md: not written yet');
   const planText = fs.readFileSync(planFile, 'utf8');
   const plan = parsePlan(planText);
-  const done = plan.progress.filter((p) => p.done).length;
-  lines.push(`plan.md: status ${plan.fm.status || '?'}; tasks ${plan.tasks.length}; done ${done}`);
+  const committed = plan.progress.filter((p) => p.done && /\b[0-9a-f]{7,40}\b/.test(p.rest)).length;
+  const cur = currentTask(planText);
+  lines.push(`plan.md: status ${plan.fm.status || '?'}; tasks ${plan.tasks.length}; committed ${committed}${cur ? `; current ${cur.task.id} (${cur.state})` : ''}`);
   if (plan.fm.spec_hash !== spec.fm.spec_hash) return out('planner', 'plan.md was made for an older version of the spec; re-plan (mode: new).');
   if (plan.fm.status === 'blocked') return out('plan-blocked');
   const { errors } = validatePlan(planText, spec.text, cfg);

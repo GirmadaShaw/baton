@@ -81,7 +81,32 @@ Then read `tickets/<id>/plan.md`:
   Then continue with **next: implement**.
 
 ## next: plan-blocked
-Read the `## Blocked` question in plan.md and ask it with AskUserQuestion (Recommended option first). Then call `baton:planner` again with `mode: answer` and the person's answer. Continue as in **next: planner** after the planner call.
+Read the `## Blocked` question in plan.md and ask it with AskUserQuestion (Recommended option first).
+- If it says `by: implementer`, call `baton:implementer` with `ticket: <id>` and `answer: <the person's answer>`, then continue the loop in **next: implement**.
+- Otherwise it's the planner's question: call `baton:planner` with `mode: answer` and the answer, then continue as in **next: planner** after the planner call.
 
-## next: implement / review
-Say that the plan is ready, and that this Baton version doesn't yet include the implementer and reviewer stages, which are coming in the next build steps. Stop.
+## next: implement
+Tell the person in one line: "Building <TICKET>: one commit per task, and you approve each commit. Stay with the session."
+
+1. **Branches.** Run this, then show its output lines to the person:
+   ```
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/branch-setup.mjs" <id>
+   ```
+   If it prints `STOP:`, show that line and stop. Never fix git state yourself.
+2. **One task at a time.** Call **`baton:implementer`** (foreground) with:
+   ```
+   ticket: <id>
+   Workspace root: <workspace>
+   ```
+   Its commit approvals appear to the person as permission prompts while it runs. That's the consent, so don't ask again yourself.
+3. After it returns, re-check the state:
+   ```
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/baton-status.mjs" <id>
+   ```
+   - `next: implement` → show the implementer's one-line report, then go back to step 2 for the next task.
+   - `next: plan-blocked` → continue with **next: plan-blocked**.
+   - `next: review` → all tasks are committed; continue with **next: review**.
+   - anything else → show it and stop.
+
+## next: review
+Say that every task is committed, and that this Baton version doesn't yet include the reviewer and QA report, which are coming in the next build step. List each touched repo's branch `feature/<id>` for the person to push when ready. Stop.

@@ -49,3 +49,20 @@ export function gate(root, id) {
   if (approvedHash !== spec.hash) return { open: false, status, reason: `tickets/${id}/spec.md changed after it was approved; the person must approve it again` };
   return { open: true, status, reason: `${id} approved by ${by}` };
 }
+
+/** Role of a Baton stage agent from the hook's agent_type ("baton:implementer" → "implementer"). */
+export const roleOf = (agentType) => /(?:^|:)(intake|planner|implementer|reviewer)$/.exec(String(agentType ?? ''))?.[1] ?? null;
+
+/** Everything a guard needs about the active ticket, or null. */
+export function activeTicket(root) {
+  if (!root) return null;
+  const id = readActive(root)?.ticket;
+  if (!id) return null;
+  const spec = readSpec(root, id);
+  const pp = planPath(root, id);
+  const planText = fs.existsSync(pp) ? fs.readFileSync(pp, 'utf8') : null;
+  return { id, spec, planText, planPath: pp, dir: ticketDir(root, id) };
+}
+
+/** Workspace-relative folder of a repo, from baton.config.json (defaults to its name). */
+export const repoPath = (config, repo) => String(config?.repos?.[repo]?.path ?? repo).replace(/\\/g, '/').replace(/\/+$/, '');

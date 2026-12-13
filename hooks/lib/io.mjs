@@ -14,11 +14,13 @@ export function readStdin() {
 /** Guards return one of these, or null to stay silent. */
 export const deny = (reason) => ({ decision: 'deny', reason });
 export const ask = (reason) => ({ decision: 'ask', reason });
+/** Skip the permission prompt. Only for narrow, verified-safe cases. */
+export const allow = (reason) => ({ decision: 'allow', reason });
 
-/** Most restrictive result wins: deny > ask > nothing. Reasons of the same rank are joined. */
+/** Most restrictive result wins: deny > ask > allow > nothing. Reasons of the same rank are joined. */
 export function combine(results) {
   const list = results.filter(Boolean);
-  for (const d of ['deny', 'ask']) {
+  for (const d of ['deny', 'ask', 'allow']) {
     const hits = list.filter((r) => r.decision === d);
     if (hits.length) return { decision: d, reason: hits.map((h) => h.reason).join('\n\n') };
   }

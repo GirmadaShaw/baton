@@ -37,7 +37,7 @@ export function workspace(id = 't1') {
   git(root, 'init', '-q', '-b', 'main');
   git(root, 'config', 'user.name', 'Ada Lovelace');
   git(root, 'config', 'user.email', 'ada@example.com');
-  fs.writeFileSync(path.join(root, 'baton.config.json'), JSON.stringify({ repoOrder: ['backend'], repos: { backend: { path: 'backend', checks: [] } } }));
+  fs.writeFileSync(path.join(root, 'baton.config.json'), JSON.stringify({ repoOrder: ['backend'], repos: { backend: { path: 'backend', checks: ['npm test'] } } }));
   fs.mkdirSync(path.join(root, 'tickets', id), { recursive: true });
   fs.writeFileSync(path.join(root, 'tickets', id, 'ticket.md'), 'Export orders as CSV please\n');
   return root;
@@ -65,3 +65,61 @@ export function writeSpec(root, id, text) {
   fs.writeFileSync(p, text);
   return p;
 }
+
+/**
+ * An approved ticket ready to build: workspace with a `backend` repo (origin
+ * remote, main), approved spec t1 (AC-1, AC-2), plan with T1 (src/a.mjs,
+ * test/**) and T2 (src/b.mjs). The repo's check is `node check.mjs`, which
+ * fails when the file FAIL exists in the repo.
+ */
+export async function buildFixture() {
+  const { handlePrompt } = await import('../hooks/approval.mjs');
+  const { parse } = await import('../hooks/lib/frontmatter.mjs');
+  const root = workspace();
+  fs.writeFileSync(path.join(root, 'baton.config.json'), JSON.stringify({
+    baseBranch: 'main', protectedBranches: ['main', 'stage'], repoOrder: ['backend'],
+    repos: { backend: { path: 'backend', checks: ['node check.mjs'] } },
+  }));
+  fs.writeFileSync(path.join(root, '.gitignore'), 'backend/\n.baton/\ntickets/*/.baton/\n');
+  const bare = path.join(root, '..', `${path.basename(root)}-origin.git`);
+  git(root, 'init', '-q', '--bare', '-b', 'main', bare);
+  const be = path.join(root, 'backend');
+  git(root, 'clone', '-q', bare, be);
+  git(be, 'checkout', '-q', '-b', 'main');
+  git(be, 'config', 'user.name', 'Ada Lovelace');
+  git(be, 'config', 'user.email', 'ada@example.com');
+  fs.mkdirSync(path.join(be, 'src'));
+  fs.writeFileSync(path.join(be, 'src', 'a.mjs'), 'export const a = 1;\n');
+  fs.writeFileSync(path.join(be, 'check.mjs'), "import fs from 'node:fs'; if (fs.existsSync('FAIL')) { console.error('check failed: FAIL present'); process.exit(1); }\n");
+  git(be, 'add', '-A');
+  git(be, 'commit', '-q', '-m', 'init');
+  git(be, 'push', '-q', 'origin', 'main', 'main:stage');
+
+  const spec = SPEC().replace('- AC-1: Export downloads a CSV', '- AC-1: Export downloads a CSV\n- AC-2: Columns match');
+  writeSpec(root, 't1', spec);
+  handlePrompt({ prompt: '/baton t1', cwd: root });
+  handlePrompt({ prompt: 'Approve & build', cwd: root });
+  const hash = parse(fs.readFileSync(path.join(root, 'tickets', 't1', 'spec.md'), 'utf8')).spec_hash;
+  const planFile = path.join(root, 'tickets', 't1', 'plan.md');
+  fs.writeFileSync(planFile, `---
+ticket: T1
+spec_hash: ${hash}
+status: ready
+---
+# Plan · T1
+## Tasks
+| ID | Repo | Title | ACs | Files | Depends on | Check |
+|---|---|---|---|---|---|---|
+| T1 | backend | Export | AC-1 | src/a.mjs, test/** | — | node check.mjs |
+| T2 | backend | Columns | AC-2 | src/b.mjs | T1 | node check.mjs |
+## Progress
+- [ ] T1
+- [ ] T2
+## Decisions & surprises
+`);
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'ticket t1');
+  return { root, be, planFile, ticketDir: path.join(root, 'tickets', 't1') };
+}
+
+export const MSG = '-m "feat(api): export orders" -m "Refs: T1\nTask: T1/2\nAcceptance: AC-1"';

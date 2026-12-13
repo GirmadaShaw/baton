@@ -4,6 +4,48 @@
 import { parse, split } from './frontmatter.mjs';
 
 const SIZE_LIMIT = { S: 2, M: 6, L: 10 };
+const SHA = /\b[0-9a-f]{7,40}\b/;
+
+/** Commands in a task's Check cell, without "screenshot" (that's evidence, not a command). */
+export const checkCommands = (task) => String(task?.check ?? '').split(';').map((c) => c.trim()).filter((c) => c && !/^screenshot$/i.test(c));
+
+/**
+ * A Check command is allowed only if it is one of the repo's configured checks
+ * from baton.config.json, optionally with extra arguments, and has no shell
+ * operators. The Stop hook runs these commands itself, so an agent-written
+ * plan must not be able to make the hook run anything else.
+ */
+export function isAllowedCheck(cmd, repoChecks = []) {
+  const c = String(cmd).trim();
+  if (/[;&|`$<>(){}\n]/.test(c)) return false;
+  return repoChecks.some((base) => c === base || c.startsWith(base + ' '));
+}
+
+/**
+ * The task the implementer is on: the first task that is not ticked, or is
+ * ticked but has no commit sha yet ("ready-to-commit"). null when all are committed.
+ * @returns {null | { task, index, state: 'working' | 'ready-to-commit', total }}
+ */
+export function currentTask(planText) {
+  const { tasks, progress } = parsePlan(planText);
+  for (let i = 0; i < tasks.length; i++) {
+    const p = progress.find((x) => x.id === tasks[i].id);
+    if (!p?.done) return { task: tasks[i], index: i, state: 'working', total: tasks.length };
+    if (!SHA.test(p.rest)) return { task: tasks[i], index: i, state: 'ready-to-commit', total: tasks.length };
+  }
+  return null;
+}
+
+/** The last task that is ticked and has a commit sha, or null. */
+export function lastCommittedTask(planText) {
+  const { tasks, progress } = parsePlan(planText);
+  let last = null;
+  for (const t of tasks) {
+    const p = progress.find((x) => x.id === t.id);
+    if (p?.done && SHA.test(p.rest)) last = t;
+  }
+  return last;
+}
 
 /** Section body under "## <title>" (up to the next "## "), or ''. */
 export function section(text, title) {
@@ -104,6 +146,12 @@ export function validatePlan(planText, specText, config = {}) {
     if (t.files.some((f) => /^[\\/]|^[A-Za-z]:|\.\./.test(f))) errors.push(`${name}: file paths must be relative to the repo, without ".."`);
     if (t.files.some((f) => /^(\*\*\/?)?\*?$/.test(f))) errors.push(`${name}: a file list of "**" or "*" is not a scope`);
     if (!t.check) errors.push(`${name}: give the check that proves it (command or "screenshot")`);
+    const repoChecks = config.repos?.[t.repo]?.checks;
+    if (repoChecks) {
+      for (const c of checkCommands(t)) {
+        if (!isAllowedCheck(c, repoChecks)) errors.push(`${name}: check "${c}" must be one of ${t.repo}'s configured checks (${repoChecks.join(', ') || 'none configured'}), optionally with extra arguments`);
+      }
+    }
     for (const d of t.depends) if (!seen.has(d)) errors.push(`${name}: depends on ${d}, which must come earlier`);
     seen.add(t.id);
   });
