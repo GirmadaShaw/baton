@@ -54,9 +54,10 @@ test('allows normal feature-branch pushes and other git commands', () => {
     'git push origin HEAD:feature/x',
     'git push -o ci.skip origin feature/x',
     'git status && git log --oneline -3',
-    'git commit -m "docs: mention git push --force is blocked"',
     'echo "git push origin main"',
   ]) assert.equal(decision(bash(cmd, repo)), 'allow', cmd);
+  // Mentioning a forbidden command in a commit message is fine; the commit itself asks for approval.
+  assert.equal(decision(bash('git commit -m "docs: mention git push --force is blocked"', repo)), 'ask');
 });
 
 test('protected branches from baton.config.json are added to the defaults', async () => {
