@@ -5,8 +5,10 @@ import { combine, deny } from '../lib/io.mjs';
 import { workspaceContext } from '../lib/workspace.mjs';
 import destructive from './destructive.mjs';
 import protectedFiles from './protected-files.mjs';
+import approvalFields from './approval-fields.mjs';
+import approvalGate from './gate.mjs';
 
-export const GUARDS = [destructive, protectedFiles];
+export const GUARDS = [destructive, protectedFiles, approvalFields, approvalGate];
 
 export function evaluate(input, guards = GUARDS) {
   const ctx = workspaceContext(input.cwd || process.cwd());

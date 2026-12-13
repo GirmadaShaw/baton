@@ -55,6 +55,8 @@ export function relToRoot(p, root, cwd) {
 // tickets/<id>/ticket.md anywhere in a path (absolute or relative, either slash).
 const TICKET_MD = /(^|[\\/])tickets[\\/][^\\/]+[\\/]ticket\.md$/i;
 export const isTicketMd = (p) => TICKET_MD.test(String(p).trim());
+const SPEC_MD = /(^|[\\/])tickets[\\/][^\\/]+[\\/]spec\.md$/i;
+export const isSpecMd = (p) => SPEC_MD.test(String(p).trim());
 
 // .env and .env.<anything>, except the committed example files people share on purpose.
 const ENV_FILE = /(^|[\\/])\.env(\.[^\\/]+)?$/i;

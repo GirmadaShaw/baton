@@ -3,7 +3,7 @@
 // Applies to every agent including the main session. Shell commands are
 // checked too, because a permission rule on Write/Read does not stop `echo > file`.
 import { baseName } from '../lib/shell.mjs';
-import { isTicketMd, isSecretEnvFile } from '../lib/workspace.mjs';
+import { isTicketMd, isSecretEnvFile, relToRoot } from '../lib/workspace.mjs';
 import { deny, shellCommands, toolPaths, WRITE_TOOLS, SHELL_TOOLS } from '../lib/io.mjs';
 
 // Programs that change or remove the files named in their arguments.
@@ -18,23 +18,32 @@ const SCRIPTERS = new Set(['node', 'python', 'python3', 'py', 'deno', 'bun', 'ru
 const GIT_WRITERS = new Set(['rm', 'mv', 'checkout', 'restore', 'reset', 'apply', 'stash']);
 const SCRIPT_WRITE = /writeFile|appendFile|createWriteStream|rmSync|unlink|rename|copyFile|truncate|open\([^)]*['"][wa+]|\.write\(|write_text|Path\([^)]*\)\.(unlink|rename|write)/;
 
-/** @returns {string|null} why the shell command writes to ticket.md */
-export function shellWritesTicket(cmd) {
-  if (cmd.redirects.some((r) => r.op.includes('>') && isTicketMd(r.target))) return 'redirects output into ticket.md';
+/**
+ * Does this shell command write to a path matching `isTarget`?
+ * @param {{argv:string[], redirects:{op:string,target:string}[], raw:string}} cmd
+ * @param {(p:string)=>boolean} isTarget
+ * @param {RegExp} rawHint matches the target's name inside inline scripts (node -e, python -c)
+ * @param {string} label name used in the reason
+ * @returns {string|null} why it writes
+ */
+export function shellWrites(cmd, isTarget, rawHint, label) {
+  if (cmd.redirects.some((r) => r.op.includes('>') && isTarget(r.target))) return `redirects output into ${label}`;
   const [prog, ...args] = cmd.argv;
   if (!prog) return null;
   const b = baseName(prog);
-  const hits = args.filter(isTicketMd);
-  if (WRITERS.has(b) && hits.length) return `${prog} would change ticket.md`;
+  const hits = args.map((a) => a.replace(/^-[-\w]*[=:]/, '')).filter(isTarget);
+  if (WRITERS.has(b) && hits.length) return `${prog} would change ${label}`;
   if (COPIERS.has(b)) {
     const dest = args.filter((a) => !a.startsWith('-')).at(-1);
-    if (dest && isTicketMd(dest)) return `${prog} would overwrite ticket.md`;
+    if (dest && isTarget(dest)) return `${prog} would overwrite ${label}`;
   }
-  if (IN_PLACE.has(b) && hits.length && args.some((a) => /^-[a-zA-Z]*i/.test(a) || a === '--in-place')) return `${prog} -i would edit ticket.md`;
-  if (b === 'git' && hits.length && args.some((a) => GIT_WRITERS.has(a))) return 'git would change ticket.md';
-  if (SCRIPTERS.has(b) && /ticket\.md/i.test(cmd.raw) && SCRIPT_WRITE.test(cmd.raw)) return `${prog} script would write ticket.md`;
+  if (IN_PLACE.has(b) && hits.length && args.some((a) => /^-[a-zA-Z]*i/.test(a) || a === '--in-place')) return `${prog} -i would edit ${label}`;
+  if (b === 'git' && hits.length && args.some((a) => GIT_WRITERS.has(a))) return `git would change ${label}`;
+  if (SCRIPTERS.has(b) && rawHint.test(cmd.raw) && SCRIPT_WRITE.test(cmd.raw)) return `${prog} script would write ${label}`;
   return null;
 }
+
+export const shellWritesTicket = (cmd) => shellWrites(cmd, isTicketMd, /ticket\.md/i, 'ticket.md');
 
 // Programs that print or copy file contents.
 const READERS = new Set([
@@ -54,8 +63,14 @@ export function shellReadsSecret(cmd) {
   return null;
 }
 
-export default function protectedFiles(input) {
+// <workspace>/.baton/ holds run state written only by Baton's hooks (e.g. the
+// active ticket the gate checks). Agents must not be able to rewrite it.
+const RUN_STATE_REASON = '.baton/ holds Baton run state that only Baton hooks may write.';
+
+export default function protectedFiles(input, ctx) {
   const tool = input.tool_name;
+  const isRunState = (p) => /^\.baton(\/|$)/.test(relToRoot(p, ctx?.root, ctx?.cwd) ?? '');
+  if (WRITE_TOOLS.has(tool) && toolPaths(input).some(isRunState)) return deny(RUN_STATE_REASON);
   if (WRITE_TOOLS.has(tool) && toolPaths(input).some(isTicketMd)) {
     return deny('tickets/<id>/ticket.md is the original pasted ticket and is never edited by agents. Put refinements in spec.md.');
   }
@@ -66,6 +81,8 @@ export default function protectedFiles(input) {
     for (const c of shellCommands(input)) {
       const w = shellWritesTicket(c);
       if (w) return deny(`${w}. ticket.md is the original pasted ticket and is never edited by agents.`);
+      const s = ctx?.root && shellWrites(c, isRunState, /\.baton[\\/]/, '.baton/');
+      if (s) return deny(`${s}. ${RUN_STATE_REASON}`);
       const r = shellReadsSecret(c);
       if (r) return deny(`${r}. .env files hold secrets and are off limits to agents.`);
     }
